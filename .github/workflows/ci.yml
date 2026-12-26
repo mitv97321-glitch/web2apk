@@ -20,7 +20,7 @@ jobs:
       PACKAGE_NAME: "com.boltdownloader.app"
       VERSION_NAME: "1.7.4"
       VERSION_CODE: "13"
-      BOLT_RELEASE_CERT_SHA256: "e7c284fbfa22da02eba66f98a4fbd3488eb7e7c3589334a3ab9c43bc268331ee"
+      BOLT_RELEASE_CERT_SHA256: "31da8d9b0d20c5a3a0370baa40e568a24e225acb5b747b7987416ac033a82929"
       MIN_SDK: "24"
       TARGET_SDK: "35"
       ORIENTATION: "unspecified"
