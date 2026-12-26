@@ -22,6 +22,8 @@ internal object BoltApi {
             conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("User-Agent", "BoltServerAndroid/1.1")
             conn.useCaches = false
+            conn.instanceFollowRedirects = false
+            ServerAccess.authorization?.let { conn.setRequestProperty("Authorization", it) }
             if (payload != null) {
                 conn.requestMethod = "POST"
                 conn.doOutput = true
@@ -29,6 +31,7 @@ internal object BoltApi {
                 conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
             }
             val code = conn.responseCode
+            if (code == 401) throw IllegalStateException("Access key required or incorrect. Open Settings → Server Access.")
             if (code !in 200..299) throw IllegalStateException("Server returned HTTP $code")
             val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             val result = JSONTokener(text).nextValue()
@@ -51,6 +54,7 @@ internal object BoltApi {
         try {
             conn.connectTimeout=15_000;conn.readTimeout=25_000
             conn.useCaches=false;conn.instanceFollowRedirects=false
+            ServerAccess.authorization?.let { conn.setRequestProperty("Authorization", it) }
             conn.setRequestProperty("Accept-Encoding","identity")
             conn.setRequestProperty("User-Agent","BoltServerAndroid/1.7")
             val code=conn.responseCode

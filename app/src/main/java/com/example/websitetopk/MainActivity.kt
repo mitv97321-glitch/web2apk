@@ -147,9 +147,10 @@ class MainActivity : AppCompatActivity() {
         section = savedInstanceState?.getString("section") ?: "Dashboard"
         previousSection = savedInstanceState?.getString("previous_section") ?: "Dashboard"
         previousScroll = savedInstanceState?.getInt("previous_scroll") ?: 0
+        ServerAccess.load(this)
         buildScreen()
-        connectSocket()
-        refreshLibrary()
+        if (ServerAccess.configured) { connectSocket(); refreshLibrary() }
+        else { setStatus("Access key required"); editServerAccess() }
         checkAppUpdate(false)
     }
 
@@ -179,7 +180,7 @@ class MainActivity : AppCompatActivity() {
         top.addView(logo)
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4),0,0,0) }
         header = label("BOLT", 19, accent, true).apply { setPadding(0,0,0,0) }
-        val sub = label("DOWNLOADER", 9, muted, true).apply { letterSpacing = 0.14f; setPadding(0,0,0,0) }
+        val sub = label("SERVER", 9, muted, true).apply { letterSpacing = 0.14f; setPadding(0,0,0,0) }
         brand.addView(header); brand.addView(sub)
         top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(iconButton(if (darkMode) "☀" else "☾", "Toggle light and dark theme") {
@@ -523,7 +524,12 @@ class MainActivity : AppCompatActivity() {
     }
     private fun connectSocket() {
         runCatching {
-            val s = IO.socket(Uri.parse(BoltApi.base).toString())
+            if (!ServerAccess.configured) return
+            val opts = IO.Options.builder()
+                .setForceNew(true)
+                .setExtraHeaders(mapOf("Authorization" to listOf(ServerAccess.authorization!!)))
+                .build()
+            val s = IO.socket(Uri.parse(BoltApi.base).toString(), opts)
             socket = s
             s.on(Socket.EVENT_CONNECT) {
                 runOnUiThread {
@@ -573,6 +579,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshLibrary() {
+        if (!ServerAccess.configured) { setStatus("Access key required"); return }
         if (loading) return
         loading = true
         refreshLibraryUi()
@@ -741,6 +748,7 @@ class MainActivity : AppCompatActivity() {
                 runCatching {
                     val fileName = n.name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
                     val req = DownloadManager.Request(Uri.parse(BoltApi.download(n.id)))
+                        .addRequestHeader("Authorization", ServerAccess.authorization ?: error("Access key required"))
                         .setTitle(n.name).setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                         .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
                     (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
@@ -1141,7 +1149,7 @@ class MainActivity : AppCompatActivity() {
         checkingUpdate=true;updateStatus="Checking for updates…"
         if(manual && section=="Settings")render()
         work({
-            val endpoint=java.net.URL("https://api.github.com/repos/immoIT/web2apk/releases?per_page=30")
+            val endpoint=java.net.URL("https://api.github.com/repos/mitv97321-glitch/web2apk/releases?per_page=30")
             val conn=endpoint.openConnection() as java.net.HttpURLConnection
             conn.connectTimeout=10000;conn.readTimeout=10000
             conn.setRequestProperty("Accept","application/vnd.github+json")
@@ -1273,7 +1281,42 @@ class MainActivity : AppCompatActivity() {
         bar.addView(infoButton)
         return help
     }
+    private fun editServerAccess() {
+        val field=EditText(widgetContext).apply {
+            hint="64-character access key"
+            inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            isSingleLine=true
+            setTextIsSelectable(false)
+        }
+        val dialog=androidx.appcompat.app.AlertDialog.Builder(widgetContext)
+            .setTitle("Bolt Server Access")
+            .setMessage("Enter the private access key for your Bolt Server. It stays encrypted on this device.")
+            .setView(field)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Connect", null).create()
+        dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        dialog.setOnShowListener {
+            dialog.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val value=field.text.toString().trim()
+                if(!ServerAccess.valid(value)) { field.error="Enter the 64-character access key"; return@setOnClickListener }
+                runCatching { ServerAccess.save(this,value) }.onSuccess {
+                    field.text.clear(); dialog.dismiss()
+                    socket?.off(); socket?.disconnect(); socket=null
+                    rootNodes=emptyList(); loaded=false; loading=false; tasks.clear(); settings=null
+                    connectSocket(); refreshLibrary()
+                    if(section=="Settings") { render(); fetchSettings() }
+                }.onFailure { field.error="Unable to store key securely" }
+            }
+        }
+        dialog.show()
+    }
     private fun renderSettings() {
+        val accessCard=card()
+        settingHeader(accessCard,"🔒","Server Access")
+        accessCard.addView(label(if(ServerAccess.configured) "Private access key saved on this device" else "Access key required",12,muted))
+        accessCard.addView(button(if(ServerAccess.configured) "Change access key" else "Connect to Bolt Server") { editServerAccess() })
+        content.addView(accessCard)
         val updateCard=card()
         settingHeader(updateCard,"↑","App Update")
         addUpdateControls(updateCard, true)

@@ -372,7 +372,8 @@ class NativePlayerActivity : AppCompatActivity() {
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         playerView.subtitleView?.visibility = View.GONE
-        val http = DefaultHttpDataSource.Factory().setUserAgent("BoltServerAndroid/1.7.1")
+        val http = DefaultHttpDataSource.Factory().setUserAgent("BoltServerAndroid/1.7.6")
+            .setDefaultRequestProperties(mapOf("Authorization" to (ServerAccess.authorization ?: "")))
             .setConnectTimeoutMs(15_000).setReadTimeoutMs(45_000)
         val factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http))
         val videoItem = MediaItem.fromUri(BoltApi.stream(id))
