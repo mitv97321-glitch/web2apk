@@ -1,6 +1,6 @@
 # Bolt Downloader Native Android
 
-Native Kotlin UI, not a WebView. Connects to the production endpoint https://az-curl-v2.bsr-builds.workers.dev; it never starts or modifies the server automatically. The package is com.boltdownloader.app and the permanent signing certificate is retained. The new release channel (bolt-downloader-native-v*) is separate from the previous com.boltserver.app channel; first installation is separate and subsequent releases support in-place upgrades.
+Native Kotlin UI, not a WebView. Connects to the new account’s stable Worker endpoint https://tg-mitv97321.mitv97321.workers.dev; it never starts or modifies the server automatically. The package is com.boltdownloader.app and the permanent signing certificate is retained. The new release channel (bolt-downloader-native-v*) is separate from the previous com.boltserver.app channel; first installation is separate and subsequent releases support in-place upgrades.
 
 - Native Drive folder navigation, search, refresh, file options, device downloads, explicit confirmation for deletion and folder locking.
 - Android Media3 / ExoPlayer with native TV remote controls, media buffer and resume playback. Alternate audio uses one merged media timeline; SRT, VTT and ASS/SSA subtitle selection.

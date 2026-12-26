@@ -15,11 +15,11 @@ jobs:
     outputs:
       app_version: ${{ steps.version.outputs.app_version }}
     env:
-      WEB_URL: "https://az-curl-v2.bsr-builds.workers.dev"
+      WEB_URL: "https://tg-mitv97321.mitv97321.workers.dev"
       APP_NAME: "Bolt Downloader"
       PACKAGE_NAME: "com.boltdownloader.app"
-      VERSION_NAME: "1.7.4"
-      VERSION_CODE: "13"
+      VERSION_NAME: "1.7.5"
+      VERSION_CODE: "14"
       BOLT_RELEASE_CERT_SHA256: "31da8d9b0d20c5a3a0370baa40e568a24e225acb5b747b7987416ac033a82929"
       MIN_SDK: "24"
       TARGET_SDK: "35"
